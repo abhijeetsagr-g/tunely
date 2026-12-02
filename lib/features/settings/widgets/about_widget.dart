@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:tunely/features/credits/screen/credits_screen.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class AboutWidget extends StatefulWidget {
   const AboutWidget({super.key});
@@ -105,6 +106,16 @@ class _AboutWidgetState extends State<AboutWidget> {
                 title: 'Created By',
                 value: 'Zeenfic',
                 trailing: const Icon(Icons.tag_faces_sharp, size: 14),
+                onTap: () async {
+                  final Uri url = Uri.parse(
+                    'https://github.com/abhijeetsagr-g/spotirip-downloads/releases/',
+                  );
+
+                  if (!await launchUrl(
+                    url,
+                    mode: LaunchMode.externalApplication,
+                  )) {}
+                },
               ),
               _AboutCard(
                 icon: Icons.movie_filter_rounded,

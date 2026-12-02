@@ -35,7 +35,7 @@ class CreditsScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Expanded(child: RollingCreditsList(entries: appCredits)),
+                Expanded(child: RollingCreditsList(entries: appCredits)),
               ],
             ),
           ),

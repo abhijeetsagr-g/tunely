@@ -9,7 +9,7 @@ class RollingCreditsList extends StatefulWidget {
   const RollingCreditsList({
     super.key,
     required this.entries,
-    this.pixelsPerSecond = 55,
+    this.pixelsPerSecond = 30,
     this.highlightFraction = 0.38,
     this.rowHeight = 72,
   });

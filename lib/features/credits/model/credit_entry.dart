@@ -1,8 +1,5 @@
-/// One beat of the rolling credits.
-///
-/// Every entry occupies exactly one row of the roll (see
-/// `RollingCreditsList.rowHeight`), which keeps the scroll maths cheap and
-/// the roll visually even — just like movie credits.
+import 'package:flutter/foundation.dart';
+
 sealed class CreditEntry {
   const CreditEntry();
 }
@@ -24,17 +21,11 @@ class CreditSection extends CreditEntry {
 
 /// A person with a role above their name.
 class CreditPerson extends CreditEntry {
-  const CreditPerson({required this.role, required this.name});
+  const CreditPerson({required this.role, required this.name, this.onTap});
 
   final String role;
   final String name;
-}
-
-/// A bare name — handy for long tester lists.
-class CreditName extends CreditEntry {
-  const CreditName(this.name);
-
-  final String name;
+  final VoidCallback? onTap;
 }
 
 /// A small italic line, e.g. "Thanks for listening."

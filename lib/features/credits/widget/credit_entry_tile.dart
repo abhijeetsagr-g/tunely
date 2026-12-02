@@ -100,42 +100,35 @@ class CreditEntryTile extends StatelessWidget {
         child: Text(title.toUpperCase()),
       ),
 
-      CreditPerson(:final role, :final name) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            role.toUpperCase(),
-            style: textTheme.labelSmall?.copyWith(
-              letterSpacing: 1.5,
-              color: muted,
+      CreditPerson(:final role, :final name, :final onTap) => GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              role.toUpperCase(),
+              style: textTheme.labelSmall?.copyWith(
+                letterSpacing: 1.5,
+                color: muted,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 2),
-          AnimatedDefaultTextStyle(
-            duration: AppTheme.expandDuration,
-            curve: AppTheme.enter,
-            style: TextStyle(
-              fontSize: isActive ? 24 : 21,
-              fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-              color: contentColor,
+            const SizedBox(height: 2),
+            AnimatedDefaultTextStyle(
+              duration: AppTheme.expandDuration,
+              curve: AppTheme.enter,
+              style: TextStyle(
+                fontSize: isActive ? 24 : 21,
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                color: contentColor,
+              ),
+              child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
-            child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-        ],
-      ),
-
-      CreditName(:final name) => AnimatedDefaultTextStyle(
-        duration: AppTheme.expandDuration,
-        curve: AppTheme.enter,
-        style: TextStyle(
-          fontSize: isActive ? 21 : 19,
-          fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
-          color: contentColor,
+          ],
         ),
-        child: Text(name),
       ),
 
       CreditNote(:final text) => Text(
