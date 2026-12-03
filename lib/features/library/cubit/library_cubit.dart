@@ -51,7 +51,46 @@ class LibraryCubit extends Cubit<LibraryState> {
     }
   }
 
-  Future<void> rescan() => initialLoad();
+  Future<void> rescan() async {
+    LibraryLoaded? saved;
+
+    if (state is LibraryLoaded) {
+      saved = state as LibraryLoaded;
+    }
+
+    emit(LibraryLoading());
+    try {
+      final result = await _service.scan();
+      if (result == null) {
+        emit(LibraryPermissionDenied());
+        return;
+      }
+      emit(
+        saved != null
+            ? saved.copyWith(
+                tunes: result.tunes,
+                artists: result.artists,
+                albums: result.albums,
+                genres: result.genres,
+              )
+            : LibraryLoaded(
+                tunes: result.tunes,
+                artists: result.artists,
+                albums: result.albums,
+                genres: result.genres,
+                dailyMix: await _service.generateDailyMix(result.tunes),
+                recommendedAlbums: _pickRandomAlbums(
+                  result.albums,
+                  result.tunes,
+                ),
+              ),
+      );
+    } catch (e, st) {
+      emit(
+        LibraryError(AppError.from(e, st, origin: 'LibraryCubit.initialLoad')),
+      );
+    }
+  }
 
   void removeMissingSong(String path) {
     final s = state;

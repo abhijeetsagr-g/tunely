@@ -52,9 +52,7 @@ class LibraryService {
 
   Future<LibraryScanResult?> scan() async {
     final permission = await requestPermission();
-    if (!permission) {
-      requestPermission();
-    }
+    if (!permission) return null;
 
     final songs = await _audioQuery.querySongs(
       sortType: SongSortType.DATE_ADDED,
@@ -89,10 +87,7 @@ class LibraryService {
 
   void removeTune(String path) => _libraryRepo.removeTune(path);
 
-  // ---------------------------------------------------------------------------
   // Daily mix
-  // ---------------------------------------------------------------------------
-
   int get _todaySeed => DateTime.now().millisecondsSinceEpoch ~/ 86400000;
 
   Future<List<Tune>> generateDailyMix(List<Tune> tunes) async {
