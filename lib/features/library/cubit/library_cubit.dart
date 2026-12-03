@@ -21,6 +21,11 @@ class LibraryCubit extends Cubit<LibraryState> {
 
   Future<bool> requestPermission() => _service.requestPermission();
 
+  Future<bool> isPermissionPermanentlyDenied() =>
+      _service.isPermissionPermanentlyDenied();
+
+  Future<bool> openPermissionSettings() => _service.openPermissionSettings();
+
   Future<void> initialLoad() async {
     emit(LibraryLoading());
     try {

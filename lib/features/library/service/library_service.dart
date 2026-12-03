@@ -1,7 +1,8 @@
 import 'dart:math';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:on_audio_query_pluse/on_audio_query.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:tunely/features/library/model/library_scan_result.dart';
 import 'package:tunely/features/library/repository/library_repository.dart';
 import 'package:tunely/features/library/helper/tune_parser.dart';
@@ -10,22 +11,50 @@ import 'package:tunely/shared/model/artist.dart';
 import 'package:tunely/shared/model/tune.dart';
 
 class LibraryService {
-  static const int _minDurationMs = 60 * 1000;
   static const int _maxPerArtist = 2;
 
   final OnAudioQuery _audioQuery;
   final ManagementRepository _managementRepo;
   final LibraryRepository _libraryRepo;
 
+  static const _platformChannel = MethodChannel('tunely/artwork');
+  static int? _sdkInt;
+
   LibraryService(this._audioQuery, this._managementRepo, this._libraryRepo);
 
-  Future<bool> hasPermission() => _audioQuery.permissionsStatus();
+  /// Android 13+ uses the granular audio permission; older versions use storage.
+  Future<Permission> get _audioPermission async {
+    _sdkInt ??= await _platformChannel.invokeMethod<int>('getSdkInt') ?? 0;
+    return _sdkInt! >= 33 ? Permission.audio : Permission.storage;
+  }
 
-  Future<bool> requestPermission() => _audioQuery.checkAndRequest();
+  Future<bool> hasPermission() async {
+    final permission = await _audioPermission;
+    return (await permission.status).isGranted;
+  }
+
+  Future<bool> requestPermission() async {
+    final permission = await _audioPermission;
+    if ((await permission.status).isPermanentlyDenied) {
+      _permanentlyDenied = true;
+      return false;
+    }
+    final status = await permission.request();
+    _permanentlyDenied = status.isPermanentlyDenied;
+    return status.isGranted;
+  }
+
+  bool _permanentlyDenied = false;
+
+  Future<bool> isPermissionPermanentlyDenied() async => _permanentlyDenied;
+
+  Future<bool> openPermissionSettings() => openAppSettings();
 
   Future<LibraryScanResult?> scan() async {
-    final permission = await _audioQuery.checkAndRequest();
-    if (!permission) return null;
+    final permission = await requestPermission();
+    if (!permission) {
+      requestPermission();
+    }
 
     final songs = await _audioQuery.querySongs(
       sortType: SongSortType.DATE_ADDED,

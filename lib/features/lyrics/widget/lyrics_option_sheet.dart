@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -47,17 +47,14 @@ class _LyricsOptionSheetState extends State<LyricsOptionSheet> {
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['lrc'],
+      withData: true,
     );
     if (result == null || result.files.isEmpty) return;
 
-    final file = result.files.single;
-    String content;
-    if (file.path != null) {
-      content = await File(file.path!).readAsString();
-    } else {
-      final bytes = await file.readAsBytes();
-      content = String.fromCharCodes(bytes);
-    }
+    final bytes = result.files.single.bytes;
+    if (bytes == null) return;
+
+    final content = utf8.decode(bytes, allowMalformed: true);
 
     if (!mounted) return;
     cubit.importLrc(content);
@@ -78,11 +75,10 @@ class _LyricsOptionSheetState extends State<LyricsOptionSheet> {
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Container(
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        ),
+      child: Material(
+        color: theme.colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        clipBehavior: Clip.antiAlias,
         child: SafeArea(
           top: false,
           child: Column(

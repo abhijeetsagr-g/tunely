@@ -16,7 +16,8 @@ class OnboardingView extends StatefulWidget {
   State<OnboardingView> createState() => _OnboardingViewState();
 }
 
-class _OnboardingViewState extends State<OnboardingView> {
+class _OnboardingViewState extends State<OnboardingView>
+    with WidgetsBindingObserver {
   final _pages = [
     OnboardingPageData(
       imageAsset: AppConst.primaryIcon,
@@ -50,13 +51,21 @@ class _OnboardingViewState extends State<OnboardingView> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _checkPermission();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Re-check after the user comes back from the system settings page.
+    if (state == AppLifecycleState.resumed) _checkPermission();
   }
 
   Future<void> _checkPermission() async {
@@ -66,13 +75,45 @@ class _OnboardingViewState extends State<OnboardingView> {
   }
 
   Future<void> _grantPermission() async {
+    final cubit = context.read<LibraryCubit>();
     setState(() => _requestingPermission = true);
-    final granted = await context.read<LibraryCubit>().requestPermission();
-    if (!mounted) return;
-    setState(() {
-      _requestingPermission = false;
-      _permissionGranted = granted;
-    });
+    try {
+      final granted = await cubit.requestPermission();
+      if (!mounted) return;
+      setState(() => _permissionGranted = granted);
+
+      if (!granted && await cubit.isPermissionPermanentlyDenied()) {
+        if (mounted) await _showPermissionBlockedDialog();
+      }
+    } finally {
+      if (mounted) setState(() => _requestingPermission = false);
+    }
+  }
+
+  Future<void> _showPermissionBlockedDialog() async {
+    final cubit = context.read<LibraryCubit>();
+    final openSettings = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Music access is off'),
+        content: const Text(
+          'Tunely needs access to audio files to find and play your music. '
+          'You can allow it in the app settings.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Not now'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Open settings'),
+          ),
+        ],
+      ),
+    );
+
+    if (openSettings == true) await cubit.openPermissionSettings();
   }
 
   Future<void> _finish() async {
@@ -96,6 +137,7 @@ class _OnboardingViewState extends State<OnboardingView> {
       _goTo(_currentPage + 1);
     } else if (!_permissionGranted) {
       _goTo(_permissionIndex); // send them back instead of a dead button
+      _grantPermission();
     } else {
       _finish();
     }
